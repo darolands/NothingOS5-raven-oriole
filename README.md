@@ -1,5 +1,10 @@
 # Nothing OS 5.0 (Android 17) for Pixel 6 Pro (`raven`)
 
+> [!WARNING]
+> **Status:** Pre-hardware test (`v1`). Static checks (`SELinux 202604`, `VINTF gs101`, `e2fsck -n`, `super` sizing) have passed, but this build **has not yet been booted on real `raven` hardware**. **Do not flash on a daily driver** (especially if you rely on banking apps / Play Integrity).
+>
+> **Looking for testers:** If you have a **spare unlocked Pixel 6 Pro (`raven`)** and can test `v1`, please open an issue with your `logcat` / `dmesg` output (ADB is enabled automatically via `pixel-port-adb.rc`) so we can iterate on `v2`.
+
 Experimental port of **Nothing OS 5.0** (Android 17, build `C5.0-260924-2115`) to the **Google Pixel 6 Pro (`raven`, Google Tensor `gs101`)**, running on top of Google's official **`CP3A.261005.002.A2`** stock vendor/boot/radio.
 
 Adapted from the Pixel 7 (`panther`) port by [`riffifi/nothing-os5-pixel7`](https://github.com/riffifi/nothing-os5-pixel7) (v27) with insights from [`plusminusios/NothingOS-komodo`](https://github.com/plusminusios/NothingOS-komodo) and [`cashhwocky/NothingOS-frankel`](https://github.com/cashhwocky/NothingOS-frankel).
