@@ -1,0 +1,15 @@
+# Never commit proprietary firmware images, archives, APKs, or device logs
+*.img
+*.img.zst
+*.zip
+*.7z
+*.apk
+*.log
+*.orig
+*.new
+*.bin
+base/
+panther_v27/
+build-v1/
+dist/
+.local/

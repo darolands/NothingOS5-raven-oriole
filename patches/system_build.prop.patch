@@ -1,0 +1,14 @@
+--- /home/esabato/Descargas/nothingos5-raven/build-v1/patches/system_build.prop.orig	2026-12-22 16:01:09.853748973 -0500
++++ /home/esabato/Descargas/nothingos5-raven/build-v1/patches/system_build.prop.new	2026-12-22 16:01:09.861749050 -0500
+@@ -632,9 +632,10 @@
+ 
+ persist.sys.customanim.boot=/product/media/bootanimation.zip
+ 
+-ro.product.cpu_info=Google Tensor G2
++ro.product.cpu_info=Google Tensor
+ 
+ ro.vendor.display.panel.type=OLED
+ 
+ # Pixel virtual Essential key via Quick Tap; feature 100 only.
+ ro.build.nothing.feature.diff.device.panther=0x10000000000000000000000000L
++ro.build.nothing.feature.diff.device.raven=0x10000000000000000000000000L
