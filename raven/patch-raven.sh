@@ -4,7 +4,7 @@ set -euo pipefail
 SRC_DIR="${1:-/home/esabato/Descargas/nothingos5-raven/panther_v27}"
 OUT_DIR="${2:-/home/esabato/Descargas/nothingos5-raven/build-v1}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PATCH_DIR="$SCRIPT_DIR/patches"
+PATCH_DIR="$SCRIPT_DIR/../common/patches"
 
 mkdir -p "$OUT_DIR"
 TMP_DIR="$(mktemp -d)"
@@ -45,7 +45,7 @@ debugfs -w -R "ea_set -f $TMP_DIR/selinux_system_file.bin system/build.prop secu
 
 echo "[3/4] Patching product/etc/vintf/pixel-port-compatibility_matrix.xml.xml..."
 debugfs -w -R "rm etc/vintf/pixel-port-compatibility_matrix.xml.xml" "$OUT_DIR/product.img"
-debugfs -w -R "write $PATCH_DIR/raven_product_compatibility_matrix.xml etc/vintf/pixel-port-compatibility_matrix.xml.xml" "$OUT_DIR/product.img"
+debugfs -w -R "write $PATCH_DIR/gs101_product_compatibility_matrix.xml etc/vintf/pixel-port-compatibility_matrix.xml.xml" "$OUT_DIR/product.img"
 debugfs -w -R "set_inode_field etc/vintf/pixel-port-compatibility_matrix.xml.xml uid 0" "$OUT_DIR/product.img"
 debugfs -w -R "set_inode_field etc/vintf/pixel-port-compatibility_matrix.xml.xml gid 0" "$OUT_DIR/product.img"
 debugfs -w -R "ea_set -f $TMP_DIR/selinux_system_file.bin etc/vintf/pixel-port-compatibility_matrix.xml.xml security.selinux" "$OUT_DIR/product.img"
