@@ -91,11 +91,17 @@ try {
 
     function Get-FastbootVar {
         param([string]$Fastboot, [string]$VarName)
-        $prev = $ErrorActionPreference
-        $ErrorActionPreference = "Continue"
-        $out = (& $Fastboot getvar $VarName 2>&1 | Out-String)
-        $ErrorActionPreference = $prev
-        $pattern = "(?m)^" + [regex]::Escape($VarName) + ":\s*([^\r\n]+)"
+        $tmpOut = [System.IO.Path]::GetTempFileName()
+        $tmpErr = [System.IO.Path]::GetTempFileName()
+        try {
+            Start-Process -FilePath $Fastboot -ArgumentList @("getvar", $VarName) -NoNewWindow -Wait -RedirectStandardOutput $tmpOut -RedirectStandardError $tmpErr | Out-Null
+            $stdout = Get-Content -Raw -Path $tmpOut -ErrorAction SilentlyContinue
+            $stderr = Get-Content -Raw -Path $tmpErr -ErrorAction SilentlyContinue
+            $out = "$stdout`n$stderr"
+        } finally {
+            Remove-Item -Force -Path $tmpOut, $tmpErr -ErrorAction SilentlyContinue
+        }
+        $pattern = "(?mi)(?:^|\s)" + [regex]::Escape($VarName) + ":\s*([^\r\n]+)"
         if ($out -match $pattern) {
             return $Matches[1].Trim()
         }
