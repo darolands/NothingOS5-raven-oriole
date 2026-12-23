@@ -1,4 +1,4 @@
-# Nothing OS 5.0 (Android 17) for Google Pixel 6 Pro (`raven`) — Installation Guide (`v1-alpha.2`)
+# Nothing OS 5.0 (Android 17) for Google Pixel 6 Pro (`raven`) — Installation Guide (`v1-beta.1`)
 
 > [!WARNING]
 > Experimental pre-hardware-test build. **Do not flash on a daily driver.** First installation **erases all user data**. **Never relock the bootloader** while this port is installed.
@@ -6,59 +6,39 @@
 ## Requirements
 
 - **Google Pixel 6 Pro (`raven`)** with an **unlocked bootloader**
-- Linux PC with `adb`, `fastboot`, `zstd`, `e2fsprogs` (`debugfs`, `e2fsck`), and `python3`
-- Official stock factory image **`CP3A.261005.002.A2`** for `raven`:
-  `https://dl.google.com/dl/android/aosp/raven-cp3a.261005.002.a2-factory-78abaa0f.zip`
-- Source system images (`system.img.zst`, `system_ext.img.zst`, `product.img.zst`) from [`riffifi/nothing-os5-pixel7` v27](https://github.com/riffifi/nothing-os5-pixel7/releases/tag/v27)
-- **`NothingOS5-raven-v1-alpha.2.tar.gz`** from [`v1-alpha.2`](https://github.com/darolands/NothingOS5-raven/releases/tag/v1-alpha.2)
+- **Stock `CP3A.261005.002.A2`** already installed on your Pixel 6 Pro (`raven-cp3a.261005.002.a2-factory-78abaa0f.zip`)
+- Linux PC with `fastboot`, `curl`, `zstd`, and `sha256sum`
+- *(No external ROM downloads needed — pre-patched images are hosted directly on this repo's [`v1-beta.1`](https://github.com/darolands/NothingOS5-raven-oriole/releases/tag/v1-beta.1) release.)*
 
-## Step 1: Flash Stock `CP3A.261005.002.A2` Base
+## Option A: All-in-One Automatic Install (Recommended)
 
-This ensures your `bootloader`, `radio`, `boot`, `vendor_boot`, `dtbo`, `vendor`, and `vendor_dlkm` match the port.
-
-1. Extract `raven-cp3a.261005.002.a2-factory-78abaa0f.zip`.
-2. Boot your Pixel 6 Pro into **bootloader fastboot** (`Power + Volume Down`) and connect via USB.
-3. Run Google's flash script:
+1. Boot your Pixel 6 Pro into **bootloader fastboot** (`Power + Volume Down`) and connect via USB.
+2. Run:
    ```bash
-   cd raven-cp3a.261005.002.a2
-   ./flash-all.sh
-   ```
-4. Let it complete, then reboot back into **bootloader fastboot** (`Power + Volume Down`).
-
-## Step 2: Prepare the Patched `raven` Images
-
-1. Decompress the `panther_v27` images:
-   ```bash
-   mkdir -p panther_v27
-   zstd -d system.img.zst -o panther_v27/system.img
-   zstd -d system_ext.img.zst -o panther_v27/system_ext.img
-   zstd -d product.img.zst -o panther_v27/product.img
-   ```
-2. Extract the `raven` package and run the patcher:
-   ```bash
-   tar -xzf NothingOS5-raven-v1-alpha.2.tar.gz
-   cd NothingOS5-raven-v1-alpha.2
-   ./raven/patch-raven.sh /path/to/panther_v27 /path/to/build-v1
-   ```
-   *(Patches `system/build.prop` for `raven` / Google Tensor, replaces the VINTF compatibility matrix with `gs101`, preserves `u:object_r:system_file:s0`, and verifies all 3 images with `e2fsck -n`.)*
-
-## Step 3: Flash Nothing OS 5.0 (`raven` v1)
-
-1. Update `BASE_DIR`, `RAVEN_VBMETA`, and `SYS_DIR` at the top of `raven/flash-nothingos5-raven.sh` if your paths differ from the defaults.
-2. With your Pixel 6 Pro in **bootloader fastboot**, run:
-   ```bash
-   ./raven/flash-nothingos5-raven.sh
+   curl -fSLO https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.sh
+   chmod +x flash.sh
+   ./flash.sh raven
    ```
 3. Confirm `product = raven` and `unlocked = yes`, then type:
    ```text
    ERASE raven NOS5
    ```
-4. The script will set active slot to `a`, flash `vbmeta_a` with `--disable-verity --disable-verification`, reboot to `fastbootd`, resize and flash `system_a`, `system_ext_a`, and `product_a` (leaving `bootloader`, `radio`, and slot `b` untouched), and erase `userdata` and `metadata`.
+4. The script downloads `system-raven.img.zst`, `system_ext.img.zst`, `product.img.zst`, and `vbmeta-raven.img` from `v1-beta.1`, verifies SHA-256 checksums, decompresses them, sets slot `a`, flashes `vbmeta_a` (`--disable-verity --disable-verification`), resizes & flashes `system_a`, `system_ext_a`, `product_a`, and erases `userdata` & `metadata`.
 5. Reboot when prompted and wait several minutes for first boot.
 
-## Step 4: Reporting Logs
+## Option B: Manual Download from Release `v1-beta.1`
 
-ADB is enabled automatically via `pixel-port-adb.rc`. If it bootloops or hits issues, open an issue at https://github.com/darolands/NothingOS5-raven/issues and attach:
+Download these 4 files from [`v1-beta.1`](https://github.com/darolands/NothingOS5-raven-oriole/releases/tag/v1-beta.1) (plus `SHA256SUMS.txt`):
+- `system-raven.img.zst`
+- `system_ext.img.zst`
+- `product.img.zst`
+- `vbmeta-raven.img`
+
+Verify and decompress with `zstd -d`, then flash with `fastboot` on slot `a` (`vbmeta_a` with `--disable-verity --disable-verification`, `system_a`, `system_ext_a`, `product_a` in `fastbootd`, and `erase userdata` / `erase metadata`).
+
+## Reporting Logs
+
+ADB is enabled automatically via `pixel-port-adb.rc`. If it bootloops or hits issues, open an issue at https://github.com/darolands/NothingOS5-raven-oriole/issues and attach:
 
 ```bash
 adb logcat -b all > logcat.txt
