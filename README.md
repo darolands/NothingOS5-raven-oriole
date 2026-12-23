@@ -11,6 +11,16 @@ Adapted from the Pixel 7 (`panther`) port by [`riffifi/nothing-os5-pixel7`](http
 
 > **Note:** Like the reference repositories, this repo contains only scripts, patches, and documentation — **no proprietary Nothing or Google images/APKs** are committed to Git.
 
+## Kernel Source (GPLv2 Compliance)
+
+This port **does not include, modify, or redistribute any custom kernel**. It runs on Google's **unmodified stock kernel** (`boot.img` / `vendor_boot.img` / `vendor_dlkm.img`) from the official Pixel 6 Pro (`raven`) factory image **`CP3A.261005.002.A2`** (`6.1.162-android14-11-gd7a0a08e0e15-ab16261946`).
+
+Direct links to Google's official kernel source repositories for Pixel 6 Pro (`raven` / `gs101` / `raviole`):
+- Kernel common / manifest: https://android.googlesource.com/kernel/manifest/ (branch family: `android-gs-raviole-6.1-*`)
+- GS Tensor kernel source: https://android.googlesource.com/kernel/gs/
+- GS101 device kernel config: https://android.googlesource.com/kernel/devices/google/gs101/
+- Raviole (Pixel 6 / 6 Pro) kernel modules: https://android.googlesource.com/kernel/google-modules/raviole-device/
+
 ## Base & Compatibility (`v1`)
 
 | Component | Version / Detail |
