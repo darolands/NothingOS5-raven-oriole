@@ -5,6 +5,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+} catch {}
+
 $RepoUrl = "https://github.com/darolands/NothingOS5-raven-oriole/releases/download/$ReleaseTag"
 $ToolsDir = Join-Path $WorkDir ".tools"
 $LogFile = Join-Path $WorkDir "flash.log"
@@ -12,7 +16,11 @@ $LogFile = Join-Path $WorkDir "flash.log"
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 New-Item -ItemType Directory -Force -Path $ToolsDir | Out-Null
 
-Start-Transcript -Path $LogFile -Append | Out-Null
+$TranscriptStarted = $false
+try {
+    Start-Transcript -Path $LogFile -Append | Out-Null
+    $TranscriptStarted = $true
+} catch {}
 
 try {
     Write-Host "========================================================" -ForegroundColor Cyan
@@ -25,12 +33,22 @@ try {
     function Download-File {
         param([string]$Url, [string]$OutPath)
         if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+            $prev = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
             & curl.exe -fSL -C - -o $OutPath $Url
-            if ($LASTEXITCODE -ne 0) {
-                throw "Download failed for $Url (curl exit code $LASTEXITCODE)"
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $prev
+            if ($code -ne 0) {
+                throw "Download failed for $Url (curl exit code $code)"
             }
         } else {
-            Invoke-WebRequest -Uri $Url -OutFile $OutPath -UseBasicParsing
+            $prevProg = $ProgressPreference
+            $ProgressPreference = "SilentlyContinue"
+            try {
+                Invoke-WebRequest -Uri $Url -OutFile $OutPath -UseBasicParsing
+            } finally {
+                $ProgressPreference = $prevProg
+            }
         }
     }
 
@@ -73,19 +91,27 @@ try {
 
     function Get-FastbootVar {
         param([string]$Fastboot, [string]$VarName)
-        $out = & $Fastboot getvar $VarName 2>&1 | Out-String
-        if ($out -match "(?m)^$VarName:\s*([^\r\n]+)") {
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $out = (& $Fastboot getvar $VarName 2>&1 | Out-String)
+        $ErrorActionPreference = $prev
+        $pattern = "(?m)^" + [regex]::Escape($VarName) + ":\s*([^\r\n]+)"
+        if ($out -match $pattern) {
             return $Matches[1].Trim()
         }
         return ""
     }
 
     function Invoke-Fastboot {
-        param([string]$Fastboot, [string[]]$Args)
-        Write-Host "> fastboot $($Args -join ' ')" -ForegroundColor DarkGray
-        & $Fastboot @Args
-        if ($LASTEXITCODE -ne 0) {
-            throw "fastboot failed (exit code $LASTEXITCODE): fastboot $($Args -join ' ')"
+        param([string]$Fastboot, [string[]]$FbArgs)
+        Write-Host "> fastboot $($FbArgs -join ' ')" -ForegroundColor DarkGray
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        & $Fastboot @FbArgs
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = $prev
+        if ($code -ne 0) {
+            throw "fastboot failed (exit code $code): fastboot $($FbArgs -join ' ')"
         }
     }
 
@@ -93,7 +119,11 @@ try {
     $Zstd = Get-Zstd
 
     Write-Host "[1/6] Checking connected device in fastboot..."
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     & $Fastboot devices
+    $ErrorActionPreference = $prev
+
     $DetectedProduct = Get-FastbootVar -Fastboot $Fastboot -VarName "product"
     $Unlocked = Get-FastbootVar -Fastboot $Fastboot -VarName "unlocked"
     $Slot = Get-FastbootVar -Fastboot $Fastboot -VarName "current-slot"
@@ -102,6 +132,9 @@ try {
     Write-Host "  unlocked     = $Unlocked"
     Write-Host "  current-slot = $Slot"
 
+    if (-not $DetectedProduct) {
+        throw "No device detected in fastboot. Boot into bootloader (Power + Volume Down), check the USB cable, and install the Google USB Driver."
+    }
     if ($Device -and ($Device -ne $DetectedProduct)) {
         throw "ABORTED: Requested device '$Device', but connected device is '$DetectedProduct'."
     }
@@ -175,35 +208,38 @@ try {
     $ProdImg = Join-Path $WorkDir "product.img"
     $VbmetaPath = Join-Path $WorkDir $VbmetaImg
 
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     & $Zstd -d -f (Join-Path $WorkDir $SysZst) -o $SysImg
-    if ($LASTEXITCODE -ne 0) { throw "Failed to decompress $SysZst" }
+    if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prev; throw "Failed to decompress $SysZst" }
     & $Zstd -d -f (Join-Path $WorkDir $SextZst) -o $SextImg
-    if ($LASTEXITCODE -ne 0) { throw "Failed to decompress $SextZst" }
+    if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prev; throw "Failed to decompress $SextZst" }
     & $Zstd -d -f (Join-Path $WorkDir $ProdZst) -o $ProdImg
-    if ($LASTEXITCODE -ne 0) { throw "Failed to decompress $ProdZst" }
+    if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prev; throw "Failed to decompress $ProdZst" }
+    $ErrorActionPreference = $prev
 
     Write-Host ""
     Write-Host "[5/6] Flashing $Device (slot A)..."
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("set_active", "a")
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("--disable-verity", "--disable-verification", "flash", "vbmeta_a", $VbmetaPath)
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("reboot", "fastboot")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("set_active", "a")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("--disable-verity", "--disable-verification", "flash", "vbmeta_a", $VbmetaPath)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("reboot", "fastboot")
 
     $SysSize = (Get-Item $SysImg).Length.ToString()
     $SextSize = (Get-Item $SextImg).Length.ToString()
     $ProdSize = (Get-Item $ProdImg).Length.ToString()
 
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("resize-logical-partition", "system_a", $SysSize)
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("resize-logical-partition", "system_ext_a", $SextSize)
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("resize-logical-partition", "product_a", $ProdSize)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "system_a", $SysSize)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "system_ext_a", $SextSize)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "product_a", $ProdSize)
 
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("flash", "system_a", $SysImg)
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("flash", "system_ext_a", $SextImg)
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("flash", "product_a", $ProdImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "system_a", $SysImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "system_ext_a", $SextImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "product_a", $ProdImg)
 
     Write-Host ""
     Write-Host "[6/6] Erasing userdata and metadata..."
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("erase", "userdata")
-    Invoke-Fastboot -Fastboot $Fastboot -Args @("erase", "metadata")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("erase", "userdata")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("erase", "metadata")
 
     Write-Host ""
     Write-Host "========================================================" -ForegroundColor Green
@@ -213,7 +249,7 @@ try {
 
     $RebootResp = Read-Host "Reboot to System now? [y/N]"
     if ($RebootResp -match "^[yYsS]$") {
-        Invoke-Fastboot -Fastboot $Fastboot -Args @("reboot")
+        Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("reboot")
     } else {
         Write-Host "Device remains in fastbootd. Reboot with: fastboot reboot"
     }
@@ -224,5 +260,7 @@ catch {
     exit 1
 }
 finally {
-    Stop-Transcript | Out-Null
+    if ($TranscriptStarted) {
+        try { Stop-Transcript | Out-Null } catch {}
+    }
 }
