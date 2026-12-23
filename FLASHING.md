@@ -14,16 +14,27 @@
 
 ---
 
-## Method 1: Easy / Automatic Install (`flash.sh` — Recommended)
+## Method 1: Easy / Automatic Install (Recommended)
 
 1. Boot your phone into **bootloader fastboot** (`Power + Volume Down`) and connect via USB.
-2. Download and run `flash.sh`:
+   - *(Windows users: make sure the [Google USB Driver](https://developer.android.com/studio/run/win-usb) is installed so Windows detects both `fastboot` and `fastbootd`.)*
+2. Run the installer for your OS:
+
+   **Linux:**
    ```bash
    curl -fSLO https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.sh
    chmod +x flash.sh
    ./flash.sh
    ```
-   *(Optionally pass `./flash.sh oriole` or `./flash.sh raven` to enforce a specific model.)*
+   *(Optionally pass `./flash.sh oriole` or `./flash.sh raven`.)*
+
+   **Windows (PowerShell):**
+   ```powershell
+   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.ps1" -OutFile "flash.ps1"
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\flash.ps1
+   ```
+   *(Optionally pass `-Device oriole` or `-Device raven`. Or place `flash.bat` and `flash.ps1` in the same folder and double-click `flash.bat`. `fastboot` and portable `zstd` are downloaded automatically if missing.)*
+
 3. Confirm the detected `product` and `unlocked = yes`, then type:
    - Pixel 6: `ERASE oriole NOS5`
    - Pixel 6 Pro: `ERASE raven NOS5`

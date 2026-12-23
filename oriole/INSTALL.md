@@ -14,11 +14,20 @@
 
 1. Boot your Pixel 6 into **bootloader fastboot** (`Power + Volume Down`) and connect via USB.
 2. Run:
+
+   **Linux:**
    ```bash
    curl -fSLO https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.sh
    chmod +x flash.sh
    ./flash.sh oriole
    ```
+
+   **Windows (PowerShell):** *(install [Google USB Driver](https://developer.android.com/studio/run/win-usb) if needed; `fastboot` and `zstd` download automatically)*
+   ```powershell
+   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.ps1" -OutFile "flash.ps1"
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\flash.ps1 -Device oriole
+   ```
+
 3. Confirm `product = oriole` and `unlocked = yes`, then type:
    ```text
    ERASE oriole NOS5

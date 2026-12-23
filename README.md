@@ -13,13 +13,21 @@ Adapted from the Pixel 7 (`panther`) port by [`riffifi/nothing-os5-pixel7`](http
 
 All pre-patched images are hosted directly on the [`v1-beta.1` GitHub Release](https://github.com/darolands/NothingOS5-raven-oriole/releases/tag/v1-beta.1). You only need **stock `CP3A.261005.002.A2`** installed on your unlocked Pixel 6 / 6 Pro first.
 
+**Linux / macOS:**
 ```bash
 curl -fSLO https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.sh
 chmod +x flash.sh
 ./flash.sh
 ```
 
-`flash.sh` automatically detects `oriole` or `raven` in `fastboot`, downloads only the pre-patched images for your device from `v1-beta.1`, verifies SHA-256 checksums, decompresses them, and flashes slot A (leaving bootloader, radio, vendor, kernel, and slot B untouched).
+**Windows (PowerShell):**
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/darolands/NothingOS5-raven-oriole/main/flash.ps1" -OutFile "flash.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\flash.ps1
+```
+*(Or download `flash.bat` + `flash.ps1` and double-click `flash.bat`. `flash.ps1` automatically downloads `fastboot` and portable `zstd` if missing — install the [Google USB Driver](https://developer.android.com/studio/run/win-usb) if Windows doesn't recognize your phone in `fastboot`/`fastbootd`.)*
+
+`flash.sh` / `flash.ps1` automatically detect `oriole` or `raven` in `fastboot`, download only the pre-patched images for your device from `v1-beta.1`, verify SHA-256 checksums, decompress them, and flash slot A (leaving bootloader, radio, vendor, kernel, and slot B untouched).
 
 Prefer flashing step by step? See the **manual instructions** in [`FLASHING.md`](FLASHING.md), [`oriole/INSTALL.md`](oriole/INSTALL.md), or [`raven/INSTALL.md`](raven/INSTALL.md).
 
@@ -44,7 +52,8 @@ Both devices share the exact same **byte-for-byte identical** `gs101` product VI
 
 ## Repository Structure
 
-- `flash.sh` — **recommended all-in-one installer** (auto-detects `oriole`/`raven`, downloads pre-patched images from `v1-beta.1`, verifies SHA-256, flashes slot A).
+- `flash.sh` — **recommended Linux installer** (auto-detects `oriole`/`raven`, downloads pre-patched images from `v1-beta.1`, verifies SHA-256, flashes slot A).
+- `flash.ps1` / `flash.bat` — **recommended Windows installer** (same flow; auto-downloads Google Platform Tools and portable `zstd` if missing).
 - `common/patches/gs101_product_compatibility_matrix.xml` — shared `gs101` VINTF compatibility matrix (fixes 5 `gs201 → gs101` mismatches: removed `timestamp` & `plat_security`, `pixel.display` `24-25 → 23`, `radioext` `1.5 → 1.3`, `wireless_charger` `7-9 → 7-8`).
 - `oriole/` — **Pixel 6** guide ([`INSTALL.md`](oriole/INSTALL.md)), patcher (`patch-oriole.sh`), manual installer (`flash-nothingos5-oriole.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.oriole`).
 - `raven/` — **Pixel 6 Pro** guide ([`INSTALL.md`](raven/INSTALL.md)), patcher (`patch-raven.sh`), manual installer (`flash-nothingos5-raven.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.raven`).
