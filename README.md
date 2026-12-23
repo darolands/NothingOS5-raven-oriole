@@ -33,7 +33,7 @@ Both devices share the exact same **byte-for-byte identical** `gs101` product VI
 ## Repository Structure
 
 - `common/patches/gs101_product_compatibility_matrix.xml` — shared `gs101` VINTF compatibility matrix (fixes 5 `gs201 → gs101` mismatches: removed `timestamp` & `plat_security`, `pixel.display` `24-25 → 23`, `radioext` `1.5 → 1.3`, `wireless_charger` `7-9 → 7-8`).
-- `oriole/` — **Pixel 6** patcher (`patch-oriole.sh`), installer (`flash-nothingos5-oriole.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.oriole`).
-- `raven/` — **Pixel 6 Pro** patcher (`patch-raven.sh`), installer (`flash-nothingos5-raven.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.raven`).
+- `oriole/` — **Pixel 6** guide ([`INSTALL.md`](oriole/INSTALL.md)), patcher (`patch-oriole.sh`), installer (`flash-nothingos5-oriole.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.oriole`).
+- `raven/` — **Pixel 6 Pro** guide ([`INSTALL.md`](raven/INSTALL.md)), patcher (`patch-raven.sh`), installer (`flash-nothingos5-raven.sh`), and `system_build.prop.patch` (`ro.build.nothing.feature.diff.device.raven`).
 - `FLASHING.md` — installation and rollback guide for both devices.
 - `KNOWN_ISSUES.md` — current status and items pending first hardware test.
