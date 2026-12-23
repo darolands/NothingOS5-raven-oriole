@@ -26,15 +26,42 @@
 4. The script downloads `system-raven.img.zst`, `system_ext.img.zst`, `product.img.zst`, and `vbmeta-raven.img` from `v1-beta.1`, verifies SHA-256 checksums, decompresses them, sets slot `a`, flashes `vbmeta_a` (`--disable-verity --disable-verification`), resizes & flashes `system_a`, `system_ext_a`, `product_a`, and erases `userdata` & `metadata`.
 5. Reboot when prompted and wait several minutes for first boot.
 
-## Option B: Manual Download from Release `v1-beta.1`
+## Option B: Manual Download & Flash (`v1-beta.1`)
 
-Download these 4 files from [`v1-beta.1`](https://github.com/darolands/NothingOS5-raven-oriole/releases/tag/v1-beta.1) (plus `SHA256SUMS.txt`):
-- `system-raven.img.zst`
-- `system_ext.img.zst`
-- `product.img.zst`
-- `vbmeta-raven.img`
+1. Download these 5 files from [`v1-beta.1`](https://github.com/darolands/NothingOS5-raven-oriole/releases/tag/v1-beta.1) into a clean folder:
+   - `system-raven.img.zst`
+   - `system_ext.img.zst`
+   - `product.img.zst`
+   - `vbmeta-raven.img`
+   - `SHA256SUMS.txt`
 
-Verify and decompress with `zstd -d`, then flash with `fastboot` on slot `a` (`vbmeta_a` with `--disable-verity --disable-verification`, `system_a`, `system_ext_a`, `product_a` in `fastbootd`, and `erase userdata` / `erase metadata`).
+2. Verify SHA-256 checksums and decompress:
+   ```bash
+   grep -E "  (system-raven\.img\.zst|system_ext\.img\.zst|product\.img\.zst|vbmeta-raven\.img)$" SHA256SUMS.txt | sha256sum -c -
+   zstd -d -f system-raven.img.zst -o system-raven.img
+   zstd -d -f system_ext.img.zst -o system_ext.img
+   zstd -d -f product.img.zst -o product.img
+   ```
+
+3. From **bootloader fastboot** (`Power + Volume Down`):
+   ```bash
+   fastboot set_active a
+   fastboot --disable-verity --disable-verification flash vbmeta_a vbmeta-raven.img
+   fastboot reboot fastboot
+   ```
+
+4. In **`fastbootd`**, resize & flash slot `a`, wipe, and reboot:
+   ```bash
+   fastboot resize-logical-partition system_a "$(stat -c%s system-raven.img)"
+   fastboot resize-logical-partition system_ext_a "$(stat -c%s system_ext.img)"
+   fastboot resize-logical-partition product_a "$(stat -c%s product.img)"
+   fastboot flash system_a system-raven.img
+   fastboot flash system_ext_a system_ext.img
+   fastboot flash product_a product.img
+   fastboot erase userdata
+   fastboot erase metadata
+   fastboot reboot
+   ```
 
 ## Reporting Logs
 

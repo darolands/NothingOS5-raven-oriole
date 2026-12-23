@@ -21,6 +21,8 @@ chmod +x flash.sh
 
 `flash.sh` automatically detects `oriole` or `raven` in `fastboot`, downloads only the pre-patched images for your device from `v1-beta.1`, verifies SHA-256 checksums, decompresses them, and flashes slot A (leaving bootloader, radio, vendor, kernel, and slot B untouched).
 
+Prefer flashing step by step? See the **manual instructions** in [`FLASHING.md`](FLASHING.md), [`oriole/INSTALL.md`](oriole/INSTALL.md), or [`raven/INSTALL.md`](raven/INSTALL.md).
+
 ## Kernel Source (GPLv2 Compliance)
 
 These ports **do not include, modify, or redistribute any custom kernel**. Both run on Google's **unmodified stock kernel** (`boot.img` / `vendor_boot.img` / `vendor_dlkm.img`) from the official `CP3A.261005.002.A2` factory images (`6.1.162-android14-11-gd7a0a08e0e15-ab16261946`).
