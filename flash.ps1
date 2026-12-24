@@ -227,25 +227,27 @@ try {
     Write-Host ""
     Write-Host "[5/6] Flashing $Device (slot A)..."
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("set_active", "a")
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("--disable-verity", "--disable-verification", "flash", "vbmeta_a", $VbmetaPath)
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("reboot", "fastboot")
 
     $SysSize = (Get-Item $SysImg).Length.ToString()
     $SextSize = (Get-Item $SextImg).Length.ToString()
     $ProdSize = (Get-Item $ProdImg).Length.ToString()
 
+    # Shrink product_a first to free room in super before growing system_a / system_ext_a
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "product_a", $ProdSize)
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "system_a", $SysSize)
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "system_ext_a", $SextSize)
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("resize-logical-partition", "product_a", $ProdSize)
 
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "system_a", $SysImg)
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "system_ext_a", $SextImg)
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("flash", "product_a", $ProdImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("-S", "16M", "flash", "system_a", $SysImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("-S", "16M", "flash", "system_ext_a", $SextImg)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("-S", "16M", "flash", "product_a", $ProdImg)
 
     Write-Host ""
-    Write-Host "[6/6] Erasing userdata and metadata..."
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("erase", "userdata")
-    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("erase", "metadata")
+    Write-Host "[6/6] Disabling AVB verification and formatting userdata (fastboot -w)..."
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("reboot", "bootloader")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("--disable-verity", "--disable-verification", "flash", "vbmeta_a", $VbmetaPath)
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("-w")
+    Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("set_active", "a")
 
     Write-Host ""
     Write-Host "========================================================" -ForegroundColor Green

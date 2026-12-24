@@ -98,25 +98,27 @@ zstd -d -f "$PROD_ZST" -o "product.img"
 echo ""
 echo "[5/6] Flashing ${DEVICE} (slot A)..."
 fastboot set_active a
-fastboot --disable-verity --disable-verification flash vbmeta_a "$VBMETA_IMG"
 fastboot reboot fastboot
 
 SYS_SIZE=$(stat -c%s "system-${DEVICE}.img")
 SEXT_SIZE=$(stat -c%s "system_ext.img")
 PROD_SIZE=$(stat -c%s "product.img")
 
+# Shrink product_a first to free room in super before growing system_a / system_ext_a
+fastboot resize-logical-partition product_a "$PROD_SIZE"
 fastboot resize-logical-partition system_a "$SYS_SIZE"
 fastboot resize-logical-partition system_ext_a "$SEXT_SIZE"
-fastboot resize-logical-partition product_a "$PROD_SIZE"
 
-fastboot flash system_a "system-${DEVICE}.img"
-fastboot flash system_ext_a "system_ext.img"
-fastboot flash product_a "product.img"
+fastboot -S 16M flash system_a "system-${DEVICE}.img"
+fastboot -S 16M flash system_ext_a "system_ext.img"
+fastboot -S 16M flash product_a "product.img"
 
 echo ""
-echo "[6/6] Erasing userdata and metadata..."
-fastboot erase userdata
-fastboot erase metadata
+echo "[6/6] Disabling AVB verification and formatting userdata (fastboot -w)..."
+fastboot reboot bootloader
+fastboot --disable-verity --disable-verification flash vbmeta_a "$VBMETA_IMG"
+fastboot -w
+fastboot set_active a
 
 echo ""
 echo "========================================================"
