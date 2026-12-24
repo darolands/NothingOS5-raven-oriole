@@ -98,7 +98,15 @@ zstd -d -f "$PROD_ZST" -o "product.img"
 echo ""
 echo "[5/6] Flashing ${DEVICE} (slot A)..."
 fastboot set_active a
+fastboot snapshot-update cancel 2>/dev/null || true
 fastboot reboot fastboot
+
+# Free any slot-B logical partitions / COW snapshots in super (common after flashing stock to both slots)
+for p in product_b system_b system_ext_b vendor_b vendor_dlkm_b \
+         product_b-cow system_b-cow system_ext_b-cow vendor_b-cow vendor_dlkm_b-cow \
+         product_a-cow system_a-cow system_ext_a-cow vendor_a-cow vendor_dlkm_a-cow; do
+    fastboot delete-logical-partition "$p" 2>/dev/null || true
+done
 
 SYS_SIZE=$(stat -c%s "system-${DEVICE}.img")
 SEXT_SIZE=$(stat -c%s "system_ext.img")

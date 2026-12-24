@@ -224,10 +224,25 @@ try {
     if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prev; throw "Failed to decompress $ProdZst" }
     $ErrorActionPreference = $prev
 
+    function Invoke-FastbootOptional {
+        param([string]$Fastboot, [string[]]$FbArgs)
+        Write-Host "> fastboot $($FbArgs -join ' ') (optional)" -ForegroundColor DarkGray
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        & $Fastboot @FbArgs 2>&1 | Out-Null
+        $ErrorActionPreference = $prev
+    }
+
     Write-Host ""
     Write-Host "[5/6] Flashing $Device (slot A)..."
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("set_active", "a")
+    Invoke-FastbootOptional -Fastboot $Fastboot -FbArgs @("snapshot-update", "cancel")
     Invoke-Fastboot -Fastboot $Fastboot -FbArgs @("reboot", "fastboot")
+
+    # Free any slot-B logical partitions in super (common after flashing stock to both slots)
+    foreach ($p in @("product_b", "system_b", "system_ext_b", "vendor_b", "vendor_dlkm_b", "product_b-cow", "system_b-cow", "system_ext_b-cow", "vendor_b-cow", "vendor_dlkm_b-cow", "product_a-cow", "system_a-cow", "system_ext_a-cow", "vendor_a-cow", "vendor_dlkm_a-cow")) {
+        Invoke-FastbootOptional -Fastboot $Fastboot -FbArgs @("delete-logical-partition", $p)
+    }
 
     $SysSize = (Get-Item $SysImg).Length.ToString()
     $SextSize = (Get-Item $SextImg).Length.ToString()
